@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NDC（日本十進分類法）暗記カード</title>
+    <style>
+        :root {
+            --bg-color: #f5f7fa;
+            --text-color: #333;
+            --card-front-bg: #4a90e2;
+            --card-back-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+
+        p.subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        /* カードが並ぶグリッド構造 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+            perspective: 1000px; /* 3D効果の奥行き設定 */
+        }
+
+        /* カード全体のコンテナ */
+        .card {
+            height: 180px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* クリックされたら180度回転（フリップ） */
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* カードの表面と裏面の共通設定 */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; /* 裏返ったときに非表示にする */
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        /* カードの表面（数字側） */
+        .card-front {
+            background-color: var(--card-front-bg);
+            color: white;
+        }
+
+        .ndc-number {
+            font-size: 4rem;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .tap-hint {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        /* カードの裏面（ジャンル詳細側） */
+        .card-back {
+            background-color: var(--card-back-bg);
+            color: var(--text-color);
+            transform: rotateY(180deg); /* 最初から裏返しておく */
+            border: 2px solid var(--card-front-bg);
+            text-align: center;
+        }
+
+        .ndc-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--card-front-bg);
+            margin-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+            width: 100%;
+        }
+
+        .ndc-desc {
+            font-size: 0.8rem;
+            line-height: 1.4;
+            color: #555;
+        }
+
+        /* レスポンシブ対応：画面が小さいスマホ向け */
+        @media (max-width: 480px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr); /* スマホでは2列にする */
+                gap: 12px;
+            }
+            .card {
+                height: 150px;
+            }
+            .ndc-number {
+                font-size: 3rem;
+            }
+            .ndc-title {
+                font-size: 1.1rem;
+            }
+            .ndc-desc {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>NDC（日本十進分類法）暗記カード</h1>
+    <p class="subtitle">カードをクリックすると、ジャンルと主な内容が表示されます</p>
+
+    <div class="grid-container" id="cardGrid">
+        </div>
+
+    <script>
+        // NDCのデータ定義（0〜9類）
+        const ndcData = [
+            { num: "0", title: "総記", desc: "百科事典・図書館・情報科学・論文集など" },
+            { num: "1", title: "哲学", desc: "哲学・宗教・心理学・倫理学など" },
+            { num: "2", title: "歴史", desc: "歴史・地理・伝記など" },
+            { num: "3", title: "社会科学", desc: "政治・法律・経済・教育・社会・軍事など" },
+            { num: "4", title: "自然科学", desc: "数学・物理・化学・天文学・医学・生物学など" },
+            { num: "5", title: "技術", desc: "工学・工業・建築・家政学（料理・裁縫）など" },
+            { num: "6", title: "産業", desc: "農林水産業・商業・運輸・交通・通信など" },
+            { num: "7", title: "芸術", desc: "美術・音楽・写真・演劇・スポーツ・娯楽など" },
+            { num: "8", title: "言語", desc: "日本語・英語・各国の言語、語学、辞書など" },
+            { num: "9", title: "文学", desc: "詩・小説・エッセイ、各国の文学など" }
+        ];
+
+        const gridContainer = document.getElementById('cardGrid');
+
+        // カードを動的に生成してグリッドに追加
+        ndcData.forEach(item => {
+            // カード全体のラッパー
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            // クリックイベントの登録（flippedクラスをトグルする）
+            card.addEventListener('click', () => {
+                card.classList.toggle('flipped');
+            });
+
+            // カードの表面（数字）
+            const front = document.createElement('div');
+            front.className = 'card-face card-front';
+            front.innerHTML = `
+                <div class="ndc-number">${item.num}</div>
+                <div class="tap-hint">クリックで確認</div>
+            `;
+
+            // カードの裏面（詳細）
+            const back = document.createElement('div');
+            back.className = 'card-face card-back';
+            back.innerHTML = `
+                <div class="ndc-title">${item.num}：${item.title}</div>
+                <div class="ndc-desc">${item.desc}</div>
+            `;
+
+            // 組み立てて画面に追加
+            card.appendChild(front);
+            card.appendChild(back);
+            gridContainer.appendChild(card);
+        });
+    </script>
+
+</body>
+</html>
